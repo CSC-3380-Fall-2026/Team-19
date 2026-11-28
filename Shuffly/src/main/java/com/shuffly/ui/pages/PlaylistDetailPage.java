@@ -7,7 +7,6 @@ import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
-import javafx.scene.control.ScrollPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
@@ -18,6 +17,8 @@ import javafx.scene.text.FontWeight;
 import com.shuffly.spotify.SpotifyApiClient;
 import javafx.application.Platform;
 import javafx.scene.control.Alert;
+import com.shuffly.ui.TrackRow;
+import javafx.scene.control.ListView;
 
 public class PlaylistDetailPage extends VBox {
 
@@ -94,85 +95,57 @@ public class PlaylistDetailPage extends VBox {
         HBox.setHgrow(spacer, Priority.ALWAYS);
         headerRow.getChildren().addAll(title, spacer, playAllBtn);
 
-        // Tracks
-        VBox trackList = new VBox(6);
-        if (playlist == null || playlist.getTracks().isEmpty()) {
-            Label empty = new Label("No songs in this playlist");
-            empty.setTextFill(Color.web("#b3b3b3"));
-            trackList.getChildren().add(empty);
-        } else {
-            int index = 1;
-            for (Track track : playlist.getTracks()) {
-                trackList.getChildren().add(createTrackRow(index++, track, state));
-            }
+        // Tracks - virtualized list to reduce memory usage
+        ListView<Track> trackList = new ListView<>();
+
+        if (playlist != null) {
+            trackList.getItems().setAll(playlist.getTracks());
         }
 
-        ScrollPane scroll = new ScrollPane(trackList);
-        scroll.setFitToWidth(true);
-        scroll.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
-        scroll.setVbarPolicy(ScrollPane.ScrollBarPolicy.AS_NEEDED);
-        scroll.setStyle("-fx-background-color: transparent; -fx-background: transparent;");
-        scroll.setPannable(true);
-        VBox.setVgrow(scroll, Priority.ALWAYS);
-        scroll.setPrefHeight(480);
+        trackList.setCellFactory(listView -> new javafx.scene.control.ListCell<Track>() {
+            @Override
+            protected void updateItem(Track track, boolean empty) {
+                super.updateItem(track, empty);
 
-        getChildren().addAll(backBtn, headerRow, subtitle, scroll);
-    }
+                if (empty || track == null) {
+                    setGraphic(null);
+                    setText(null);
+                } else {
+                    TrackRow row = new TrackRow(
+                        state,
+                        track,
+                        String.valueOf(getIndex() + 1),
+                        false,
+                        () -> {
+                            state.stationMode = false;
+                            state.selectedStation = null;
+                            state.stationPlayer.clear();
 
-    private HBox createTrackRow(int number, Track track, AppState state) {
-        HBox row = new HBox(16);
-        row.setAlignment(Pos.CENTER_LEFT);
-        row.setPadding(new Insets(10, 12, 10, 12));
-        row.setStyle("-fx-background-radius: 6px;");
-        row.setCursor(javafx.scene.Cursor.HAND);
-        row.setMaxWidth(Double.MAX_VALUE);
+                            state.queueManager.loadPlaylist(
+                                java.util.List.of(track),
+                                false
+                            );
 
-        Label num = new Label(String.valueOf(number));
-        num.setTextFill(Color.web("#b3b3b3"));
-        num.setMinWidth(28);
+                            state.isPlaying = true;
+                            startSpotifyTrack(track);
+                        },
+                        true
+                    );
 
-        VBox info = new VBox(2);
-        Label name = new Label(track.getName());
-        name.setTextFill(Color.WHITE);
-        name.setFont(Font.font("System", FontWeight.SEMI_BOLD, 14));
-        name.setWrapText(true);
-
-        Label artist = new Label(track.getArtist());
-        artist.setTextFill(Color.web("#b3b3b3"));
-        artist.setFont(Font.font(12));
-
-        info.getChildren().addAll(name, artist);
-        HBox.setHgrow(info, Priority.ALWAYS);
-
-        row.getChildren().addAll(num, info);
-
-        row.setOnMouseEntered(e ->
-            row.setStyle("-fx-background-color: #282828; -fx-background-radius: 6px;")
-        );
-        row.setOnMouseExited(e ->
-            row.setStyle("-fx-background-radius: 6px;")
-        );
-
-        row.setOnMouseClicked(e -> {
-
-            // Exit Station Mode
-            state.stationMode = false;
-            state.selectedStation = null;
-            state.stationPlayer.clear();
-
-            // Load the selected song
-            state.queueManager.loadPlaylist(
-                java.util.List.of(track),
-                false
-            );
-
-            state.isPlaying = true;
-
-            // Start playback on Spotify
-            startSpotifyTrack(track);
+                    setGraphic(row);
+                }
+            }
         });
 
-        return row;
+        trackList.setStyle(
+            "-fx-background-color: transparent;" +
+            "-fx-control-inner-background: #121212;"
+        );
+
+        VBox.setVgrow(trackList, Priority.ALWAYS);
+        trackList.setPrefHeight(480);
+
+        getChildren().addAll(backBtn, headerRow, subtitle, trackList);
     }
     
     private void startSpotifyTrack(Track track) {

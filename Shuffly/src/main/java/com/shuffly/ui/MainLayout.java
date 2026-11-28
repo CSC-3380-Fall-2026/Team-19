@@ -6,6 +6,7 @@ import com.shuffly.ui.pages.*;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.VBox;
 import com.shuffly.spotify.SpotifyAuth;
+import javafx.scene.control.ScrollPane;
 
 public class MainLayout extends BorderPane {
 
@@ -13,6 +14,7 @@ public class MainLayout extends BorderPane {
     private final VBox contentArea = new VBox();
     private final Sidebar sidebar;
     private final PlayerBar playerBar;
+    private final ScrollPane pageScroll = new ScrollPane(contentArea);
     private final java.util.Deque<String> backHistory =
             new java.util.ArrayDeque<>();
 
@@ -24,13 +26,22 @@ public class MainLayout extends BorderPane {
     public MainLayout() {
     	SpotifyAuth.loadSavedTokens();
         contentArea.setStyle("-fx-background-color: #121212;");
+        contentArea.setFillWidth(true);
+        contentArea.setMaxWidth(Double.MAX_VALUE);
         contentArea.setPadding(new javafx.geometry.Insets(40));
 
         sidebar = new Sidebar(this::showPage, this::goBack, this::goForward);
         playerBar = new PlayerBar(state);
 
         setLeft(sidebar);
-        setCenter(contentArea);
+        pageScroll.setFitToWidth(true);
+        pageScroll.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
+        pageScroll.setVbarPolicy(ScrollPane.ScrollBarPolicy.AS_NEEDED);
+        pageScroll.setStyle(
+            "-fx-background-color: #121212; -fx-background: #121212;"
+        );
+
+        setCenter(pageScroll);
         setBottom(playerBar);
         setStyle("-fx-background-color: #000000;");
         
@@ -100,7 +111,9 @@ public class MainLayout extends BorderPane {
         contentArea.getChildren().clear();
 
         switch (pageName) {
-            case "Home" -> contentArea.getChildren().add(new HomePage(state));
+        case "Home" -> contentArea.getChildren().add(
+        	    new HomePage(state, this::showPage)
+        	);
             case "Search" -> contentArea.getChildren().add(
             	    new com.shuffly.ui.pages.SearchPage(state)
             	);
@@ -109,10 +122,12 @@ public class MainLayout extends BorderPane {
             	        state,
             	        playlist -> {
             	            state.selectedPlaylist = playlist;
+            	            state.addRecentlyPlayedPlaylist(playlist);
             	            showPage("PlaylistDetail");
             	        },
             	        station -> {
             	            state.selectedStation = station;
+            	            state.addRecentlyPlayedStation(station);
             	            showPage("StationDetail");
             	        }
             	    )

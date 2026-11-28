@@ -22,6 +22,8 @@ import javafx.scene.control.ButtonType;
 import java.util.List;
 import java.util.function.Consumer;
 import javafx.scene.control.Alert;
+import javafx.scene.image.Image;
+import javafx.scene.image.ImageView;
 
 public class LibraryPage extends VBox {
 
@@ -174,17 +176,26 @@ public class LibraryPage extends VBox {
         card.setMaxWidth(160);
         card.setCursor(javafx.scene.Cursor.HAND);
 
-        Label cover = new Label("♪");
-        cover.setPrefSize(160, 160);
-        cover.setMinSize(160, 160);
-        cover.setMaxSize(160, 160);
-        cover.setAlignment(Pos.CENTER);
-        cover.setStyle(
-            "-fx-background-color: #282828;" +
-            "-fx-text-fill: #b3b3b3;" +
-            "-fx-font-size: 42px;" +
-            "-fx-background-radius: 8px;"
-        );
+        ImageView cover;
+
+        if (playlist.getImageUrl() != null
+                && !playlist.getImageUrl().isBlank()) {
+
+            cover = new ImageView(
+                new Image(playlist.getImageUrl(), true)
+            );
+
+            cover.setFitWidth(160);
+            cover.setFitHeight(160);
+            cover.setPreserveRatio(false);
+
+        } else {
+            // Fallback when Spotify doesn't provide artwork.
+            cover = new ImageView();
+            cover.setStyle("-fx-background-color: #282828;");
+            cover.setFitWidth(160);
+            cover.setFitHeight(160);
+        }
 
         Label name = new Label(playlist.getName());
         name.setTextFill(Color.WHITE);
@@ -198,18 +209,13 @@ public class LibraryPage extends VBox {
 
         card.getChildren().addAll(cover, name, info);
 
-        card.setOnMouseEntered(e -> cover.setStyle(
-            "-fx-background-color: #333333;" +
-            "-fx-text-fill: #b3b3b3;" +
-            "-fx-font-size: 42px;" +
-            "-fx-background-radius: 8px;"
-        ));
-        card.setOnMouseExited(e -> cover.setStyle(
-            "-fx-background-color: #282828;" +
-            "-fx-text-fill: #b3b3b3;" +
-            "-fx-font-size: 42px;" +
-            "-fx-background-radius: 8px;"
-        ));
+        card.setOnMouseEntered(e ->
+        	card.setStyle("-fx-background-color: #282828; -fx-background-radius: 8px;")
+        );
+
+        card.setOnMouseExited(e ->
+        	card.setStyle("-fx-background-color: transparent;")
+        );
 
         card.setOnMouseClicked(e -> {
             new Thread(() -> {

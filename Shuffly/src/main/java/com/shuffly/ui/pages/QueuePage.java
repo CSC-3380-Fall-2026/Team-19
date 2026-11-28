@@ -7,17 +7,16 @@ import javafx.animation.KeyFrame;
 import javafx.animation.Timeline;
 import javafx.geometry.Insets;
 import javafx.scene.control.Label;
-import javafx.scene.control.ScrollPane;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
 import javafx.scene.text.Font;
 import javafx.scene.text.FontWeight;
 import javafx.util.Duration;
-
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import javafx.scene.control.ListView;
 
 public class QueuePage extends VBox {
 
@@ -114,10 +113,9 @@ public class QueuePage extends VBox {
 
     private void rebuild() {
         content.getChildren().clear();
-        
+
         // Station Mode: show only the station and current song.
         if (state.stationMode) {
-
             Label stationTitle = new Label("Now Playing: " +
                     (state.selectedStation == null
                             ? "Station"
@@ -127,7 +125,6 @@ public class QueuePage extends VBox {
             stationTitle.setFont(Font.font("System", FontWeight.BOLD, 22));
 
             VBox nowSection = new VBox(8);
-
             Track current = state.stationPlayer.getCurrentTrack();
 
             if (current != null) {
@@ -162,65 +159,107 @@ public class QueuePage extends VBox {
 
         VBox nowSection = new VBox(8);
         Track current = state.queueManager.getCurrent();
+
         if (current != null) {
-            nowSection.getChildren().add(createTrackRow(current, "▶", true, false));
+            nowSection.getChildren().add(
+                    createTrackRow(current, "▶", true, false)
+            );
         } else {
             Label empty = new Label("Nothing playing");
             empty.setTextFill(Color.web("#b3b3b3"));
             nowSection.getChildren().add(empty);
         }
 
-        // ===== UP NEXT =====
+        // ===== UP NEXT + RECENTLY PLAYED =====
         Label upNextTitle = new Label("Up Next");
         upNextTitle.setTextFill(Color.WHITE);
         upNextTitle.setFont(Font.font("System", FontWeight.SEMI_BOLD, 18));
         upNextTitle.setPadding(new Insets(6, 0, 0, 0));
 
-        VBox upNextList = new VBox(6);
+        ListView<Track> trackList = new ListView<>();
+
+        List<Track> displayTracks = new ArrayList<>();
+        List<String> displayLabels = new ArrayList<>();
+
         List<Track> upNext = state.queueManager.getUpNext();
-        if (upNext.isEmpty()) {
-            Label empty = new Label("Queue is empty");
-            empty.setTextFill(Color.web("#b3b3b3"));
-            upNextList.getChildren().add(empty);
-        } else {
-            int i = 1;
-            for (Track track : upNext) {
-                upNextList.getChildren().add(createTrackRow(track, String.valueOf(i++), false, true));
-            }
+
+        // Add Up Next tracks.
+        for (int i = 0; i < upNext.size(); i++) {
+            displayTracks.add(upNext.get(i));
+            displayLabels.add(String.valueOf(i + 1));
         }
 
-        // ===== RECENTLY PLAYED =====
-        Label historyTitle = new Label("Recently Played");
-        historyTitle.setTextFill(Color.WHITE);
-        historyTitle.setFont(Font.font("System", FontWeight.SEMI_BOLD, 18));
-        historyTitle.setPadding(new Insets(6, 0, 0, 0));
+        // Add a separator between Up Next and Recently Played.
+        displayTracks.add(null);
+        displayLabels.add("RECENTLY PLAYED");
 
-        VBox historyList = new VBox(6);
-        List<Track> history = new ArrayList<>(state.queueManager.getHistory());
-        Collections.reverse(history); // newest first
+        // Add Recently Played tracks, newest first.
+        List<Track> history = new ArrayList<>(
+                state.queueManager.getHistory()
+        );
 
-        if (history.isEmpty()) {
-            Label empty = new Label("No recently played songs");
-            empty.setTextFill(Color.web("#b3b3b3"));
-            historyList.getChildren().add(empty);
-        } else {
-            for (Track track : history) {
-                historyList.getChildren().add(createTrackRow(track, "↺", false, false));
-            }
+        Collections.reverse(history);
+
+        for (Track track : history) {
+            displayTracks.add(track);
+            displayLabels.add("↺");
         }
 
-        VBox allLists = new VBox(14, upNextList, historyTitle, historyList);
+        trackList.getItems().setAll(displayTracks);
 
-        ScrollPane scroll = new ScrollPane(allLists);
-        scroll.setFitToWidth(true);
-        scroll.setStyle("-fx-background-color: transparent; -fx-background: transparent;");
-        scroll.setPrefHeight(430);
-        scroll.setPannable(true);
-        VBox.setVgrow(scroll, Priority.ALWAYS);
+        trackList.setCellFactory(listView ->
+                new javafx.scene.control.ListCell<Track>() {
+            @Override
+            protected void updateItem(Track track, boolean empty) {
+                super.updateItem(track, empty);
 
-        content.getChildren().addAll(nowTitle, nowSection, upNextTitle, scroll);
+                if (empty) {
+                    setGraphic(null);
+                    setText(null);
+                } else if (track == null) {
+                    Label separator = new Label("RECENTLY PLAYED");
+                    separator.setTextFill(Color.WHITE);
+                    separator.setFont(
+                            Font.font("System", FontWeight.SEMI_BOLD, 18)
+                    );
+                    separator.setPadding(new Insets(12, 0, 6, 0));
+
+                    setGraphic(separator);
+                    setText(null);
+                } else {
+                    int index = getIndex();
+
+                    TrackRow row = createTrackRow(
+                            track,
+                            displayLabels.get(index),
+                            false,
+                            index < upNext.size()
+                    );
+
+                    setGraphic(row);
+                    setText(null);
+                }
+            }
+        });
+
+        trackList.setStyle(
+                "-fx-background-color: transparent;" +
+                "-fx-control-inner-background: #121212;"
+        );
+
+        trackList.setPlaceholder(new Label("Queue is empty"));
+
+        // ===== VIRTUALIZED TRACK LIST =====
+        trackList.setPrefHeight(480);
+        VBox.setVgrow(trackList, Priority.ALWAYS);
+
+        content.getChildren().addAll(
+                nowTitle,
+                nowSection,
+                upNextTitle,
+                trackList
+        );
     }
-
 
 	private TrackRow createTrackRow(Track track, String leftLabel, boolean isCurrent, boolean isUpNext) {
 		return new TrackRow(
