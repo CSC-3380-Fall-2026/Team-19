@@ -3,10 +3,9 @@ package com.shuffly;
 
 import com.shuffly.model.Playlist;
 import com.shuffly.model.Track;
-
+import com.shuffly.model.Station;
 import org.json.JSONArray;
 import org.json.JSONObject;
-
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -62,6 +61,22 @@ public class LibraryStorage {
         }
 
         library.put("playlists", playlists);
+        
+        // Save custom Shuffly stations
+        JSONArray stations = new JSONArray();
+
+        for (Station station : state.stations) {
+            JSONObject stationJson = new JSONObject();
+
+            stationJson.put("id", station.getId());
+            stationJson.put("name", station.getName());
+            stationJson.put("description", station.getDescription());
+            stationJson.put("imageUrl", station.getImageUrl());
+
+            stations.put(stationJson);
+        }
+
+        library.put("stations", stations);
 
         Files.writeString(
                 LIBRARY_FILE,
@@ -143,6 +158,28 @@ public class LibraryStorage {
                 }
 
                 state.playlists.add(playlist);
+            }
+            
+            // Restore custom Shuffly stations
+            state.stations.clear();
+
+            JSONArray stationsJson = library.optJSONArray("stations");
+
+            if (stationsJson != null) {
+                for (int i = 0; i < stationsJson.length(); i++) {
+                    JSONObject stationJson = stationsJson.getJSONObject(i);
+
+                    Station station = new Station(
+                            stationJson.getString("id"),
+                            stationJson.optString("name", "Untitled Station"),
+                            stationJson.optString("description", ""),
+                            stationJson.isNull("imageUrl")
+                                    ? null
+                                    : stationJson.optString("imageUrl")
+                    );
+
+                    state.stations.add(station);
+                }
             }
         }
 

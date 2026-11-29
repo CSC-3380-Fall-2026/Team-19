@@ -2,6 +2,7 @@ package com.shuffly.ui.pages;
 
 import com.shuffly.AppState;
 import javafx.geometry.Insets;
+import javafx.scene.Node;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.layout.VBox;
@@ -17,6 +18,7 @@ import javafx.scene.image.ImageView;
 import com.shuffly.model.Playlist;
 import com.shuffly.model.Station;
 import javafx.scene.control.ScrollPane;
+import com.shuffly.ui.ShufflyArtwork;
 
 public class HomePage extends VBox {
 
@@ -46,6 +48,13 @@ public class HomePage extends VBox {
 
         Label statusLabel = new Label();
         statusLabel.setFont(Font.font(15));
+        
+        Label connectionMessage = new Label();
+        connectionMessage.setTextFill(Color.web("#ff6b6b"));
+        connectionMessage.setFont(Font.font(13));
+        connectionMessage.setWrapText(true);
+        connectionMessage.setVisible(false);
+        connectionMessage.setManaged(false);
 
         Button connectBtn = new Button();
         connectBtn.setFont(Font.font("System", FontWeight.SEMI_BOLD, 14));
@@ -71,6 +80,10 @@ public class HomePage extends VBox {
 
         connectBtn.setOnAction(e -> {
             if (!state.spotifyConnected) {
+            	connectBtn.setDisable(true);
+            	connectBtn.setText("Connecting...");
+            	connectionMessage.setVisible(false);
+            	connectionMessage.setManaged(false);
                 // Run on a background thread so the UI doesn't freeze
                 new Thread(() -> {
                     try {
@@ -88,11 +101,22 @@ public class HomePage extends VBox {
                             javafx.application.Platform.runLater(() -> {
                                 state.spotifyConnected = true;
                                 state.spotifyUserName = name != null ? name : "Spotify User";
+                                connectBtn.setDisable(false);
                                 updateConnectionUI(statusLabel, connectBtn);
                             });
                         }
                     } catch (Exception ex) {
                         ex.printStackTrace();
+
+                        javafx.application.Platform.runLater(() -> {
+                        	connectBtn.setDisable(false);
+                        	connectBtn.setText("Connect to Spotify");
+                            connectionMessage.setText(
+                                "Unable to connect to Spotify. Please try again."
+                            );
+                            connectionMessage.setManaged(true);
+                            connectionMessage.setVisible(true);
+                        });
                     }
                 }).start();
             } else {
@@ -105,7 +129,7 @@ public class HomePage extends VBox {
             }
         });
 
-        connectionCard.getChildren().addAll(statusLabel, connectBtn);
+        connectionCard.getChildren().addAll(statusLabel, connectionMessage, connectBtn);
         Label quickAccessTitle = new Label("Explore Shuffly");
         quickAccessTitle.setTextFill(Color.WHITE);
         quickAccessTitle.setFont(Font.font("System", FontWeight.BOLD, 22));
@@ -237,10 +261,15 @@ public class HomePage extends VBox {
 
 	            String name;
 	            String imageUrl;
+	            Node customCover = null;
 
 	            if (item instanceof Playlist playlist) {
 	                name = playlist.getName();
 	                imageUrl = playlist.getImageUrl();
+
+	                if ("liked".equals(playlist.getId())) {
+	                    customCover = ShufflyArtwork.createLikedSongsCover(130);
+	                }
 
 	                card.setOnMouseClicked(e -> {
 	                    state.selectedPlaylist = playlist;
@@ -252,6 +281,8 @@ public class HomePage extends VBox {
 	                name = station.getName();
 	                imageUrl = station.getImageUrl();
 
+	                customCover = ShufflyArtwork.createStationCover(130);
+
 	                card.setOnMouseClicked(e -> {
 	                    state.selectedStation = station;
 	                    state.addRecentlyPlayedStation(station);
@@ -262,7 +293,10 @@ public class HomePage extends VBox {
 	                continue;
 	            }
 
-	            if (imageUrl != null && !imageUrl.isBlank()) {
+	            if (customCover != null) {
+	                card.getChildren().add(customCover);
+
+	            } else if (imageUrl != null && !imageUrl.isBlank()) {
 	                try {
 	                    ImageView cover = new ImageView(
 	                        new Image(imageUrl, true)
