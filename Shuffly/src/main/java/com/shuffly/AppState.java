@@ -28,10 +28,53 @@ public class AppState {
     
     public List<Station> stations = new ArrayList<>();
     public Station selectedStation = null;
+    public List<Playlist> recentlyPlayedPlaylists = new ArrayList<>();
+    public List<Station> recentlyPlayedStations = new ArrayList<>();
+    public List<Object> recentlyPlayedItems = new ArrayList<>();
     public StationPlayer stationPlayer = new StationPlayer();
     public boolean stationMode = false;
 
    
+    
+    public void addRecentlyPlayedPlaylist(Playlist playlist) {
+        if (playlist == null) {
+            return;
+        }
+
+        recentlyPlayedPlaylists.remove(playlist);
+        recentlyPlayedPlaylists.add(0, playlist);
+
+        recentlyPlayedItems.remove(playlist);
+        recentlyPlayedItems.add(0, playlist);
+
+        if (recentlyPlayedPlaylists.size() > 8) {
+            recentlyPlayedPlaylists.remove(8);
+        }
+
+        if (recentlyPlayedItems.size() > 10) {
+            recentlyPlayedItems.remove(10);
+        }
+    }
+
+    public void addRecentlyPlayedStation(Station station) {
+        if (station == null) {
+            return;
+        }
+
+        recentlyPlayedStations.remove(station);
+        recentlyPlayedStations.add(0, station);
+
+        recentlyPlayedItems.remove(station);
+        recentlyPlayedItems.add(0, station);
+
+        if (recentlyPlayedStations.size() > 8) {
+            recentlyPlayedStations.remove(8);
+        }
+
+        if (recentlyPlayedItems.size() > 10) {
+            recentlyPlayedItems.remove(10);
+        }
+    }
     
     public Track findTrackById(String trackId) {
         if (trackId == null || trackId.isBlank()) {
