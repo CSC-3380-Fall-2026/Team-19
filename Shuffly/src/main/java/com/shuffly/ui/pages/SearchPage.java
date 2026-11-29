@@ -25,6 +25,7 @@ import javafx.util.Duration;
 import java.util.List;
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
+import javafx.scene.control.ProgressIndicator;
 
 public class SearchPage extends VBox {
 
@@ -132,7 +133,21 @@ public class SearchPage extends VBox {
             return;
         }
 
-        showMessage("Searching Spotify...");
+        resultsContainer.getChildren().clear();
+
+        ProgressIndicator loadingIndicator = new ProgressIndicator();
+        loadingIndicator.setPrefSize(32, 32);
+        loadingIndicator.setMaxSize(32, 32);
+
+        Label loadingText = new Label("Searching Spotify...");
+        loadingText.setTextFill(Color.web("#b3b3b3"));
+        loadingText.setFont(Font.font(14));
+
+        VBox loadingBox = new VBox(10, loadingIndicator, loadingText);
+        loadingBox.setAlignment(Pos.CENTER);
+        loadingBox.setPadding(new Insets(30));
+
+        resultsContainer.getChildren().add(loadingBox);
 
         Task<List<Track>> searchTask = new Task<>() {
             @Override
