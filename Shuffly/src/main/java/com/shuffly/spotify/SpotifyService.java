@@ -125,7 +125,11 @@ public class SpotifyService {
 
         List<Track> tracks =
                 SpotifyMapper.toTrackListFromPlaylist(tracksJson);
-
+        preserveCustomizedMoodTags(
+                tracks,
+                new ArrayList<>(playlist.getTracks())
+        );
+        
         playlist.getTracks().clear();
         playlist.getTracks().addAll(tracks);
 
@@ -138,8 +142,8 @@ public class SpotifyService {
     }
 
     /**
- * Searches Spotify and converts the results into Track objects.
- */
+	 * Searches Spotify and converts the results into Track objects.
+	 */
     public List<Track> searchTracks(String query) throws Exception {
 
     JSONArray results = api.searchTracks(query);

@@ -34,6 +34,28 @@ public class TrackRow extends VBox {
     private final List<CheckBox> moodCheckboxes = new ArrayList<>();
     private final FlowPane moodDisplay = new FlowPane(6, 5);
     private final VBox editor = new VBox(10);
+    private Color getMoodColor(String mood) {
+        switch (mood.toLowerCase()) {
+            case "happy":
+                return Color.web("#F4C542");
+            case "chill":
+                return Color.web("#55B9C8");
+            case "sad":
+                return Color.web("#6486C7");
+            case "energetic":
+                return Color.web("#F07842");
+            case "focus":
+                return Color.web("#8B83D6");
+            case "party":
+                return Color.web("#D66BB5");
+            case "romantic":
+                return Color.web("#E87891");
+            case "angry":
+                return Color.web("#D9534F");
+            default:
+                return Color.web("#1db954");
+        }
+    }
 
     public TrackRow(
             AppState state,
@@ -223,9 +245,16 @@ public class TrackRow extends VBox {
                 mood.substring(0, 1).toUpperCase() + mood.substring(1)
             );
 
-            tag.setTextFill(Color.web("#1db954"));
+            tag.setTextFill(Color.web("#181818"));
+            Color moodColor = getMoodColor(mood);
+
             tag.setStyle(
-                "-fx-background-color: #1e3a2a;" +
+                "-fx-background-color: " +
+                String.format("#%02X%02X%02X",
+                    (int) (moodColor.getRed() * 255),
+                    (int) (moodColor.getGreen() * 255),
+                    (int) (moodColor.getBlue() * 255)
+                ) + ";" +
                 "-fx-background-radius: 10px;" +
                 "-fx-padding: 4px 8px;"
             );
