@@ -22,6 +22,13 @@ import javafx.scene.control.ButtonType;
 import java.util.List;
 import java.util.function.Consumer;
 import javafx.scene.control.Alert;
+import javafx.scene.image.Image;
+import javafx.scene.image.ImageView;
+import javafx.scene.control.ProgressIndicator;
+import com.shuffly.ui.ShufflyArtwork;
+import javafx.scene.Node;
+import com.shuffly.LibraryStorage;
+import java.io.IOException;
 
 public class LibraryPage extends VBox {
 
@@ -64,16 +71,35 @@ public class LibraryPage extends VBox {
             "-fx-font-size: 12px;" +
             "-fx-cursor: hand;"
         );
+        ProgressIndicator refreshIndicator = new ProgressIndicator();
+        refreshIndicator.setPrefSize(22, 22);
+        refreshIndicator.setMaxSize(22, 22);
+        refreshIndicator.setVisible(false);
+        refreshIndicator.setManaged(false);
         refreshButton.setOnAction(e -> refreshLibrary(refreshButton));
 
-        libraryHeader.getChildren().addAll(playlistsTitle, refreshButton);
+        libraryHeader.getChildren().addAll(playlistsTitle, refreshButton, refreshIndicator);
 
         HBox playlistCards = new HBox(18);
         playlistCards.setAlignment(Pos.CENTER_LEFT);
         playlistCards.setPadding(new Insets(0, 0, 10, 0));
 
-        for (Playlist playlist : playlists) {
-            playlistCards.getChildren().add(createPlaylistCard(playlist));
+        if (playlists.isEmpty()) {
+            Label emptyPlaylists = new Label(
+                state.spotifyConnected
+                    ? "No playlists found. Try refreshing your library."
+                    : "Connect your Spotify account to load your playlists."
+            );
+
+            emptyPlaylists.setTextFill(Color.web("#b3b3b3"));
+            emptyPlaylists.setFont(Font.font(14));
+            emptyPlaylists.setPadding(new Insets(20, 0, 20, 0));
+
+            playlistCards.getChildren().add(emptyPlaylists);
+        } else {
+            for (Playlist playlist : playlists) {
+                playlistCards.getChildren().add(createPlaylistCard(playlist));
+            }
         }
 
         ScrollPane playlistScroll = new ScrollPane();
@@ -81,9 +107,10 @@ public class LibraryPage extends VBox {
         playlistScroll.setFitToHeight(true);
         playlistScroll.setHbarPolicy(ScrollPane.ScrollBarPolicy.AS_NEEDED);
         playlistScroll.setVbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
-        playlistScroll.setPannable(true);
+        playlistScroll.setPannable(false);
         playlistScroll.setPrefHeight(230);
         playlistScroll.setMinHeight(230);
+        playlistScroll.setMaxHeight(230);
         playlistScroll.setMaxWidth(Double.MAX_VALUE);
         playlistScroll.getStyleClass().add("library-scroll");
         applyAccentToScrollPane(playlistScroll, state.accentColor);
@@ -112,8 +139,20 @@ public class LibraryPage extends VBox {
         stationCards.setAlignment(Pos.CENTER_LEFT);
         stationCards.setPadding(new Insets(0, 0, 10, 0));
 
-        for (Station station : state.stations) {
-            stationCards.getChildren().add(createStationCard(station));
+        if (state.stations.isEmpty()) {
+            Label emptyStations = new Label(
+                "No stations yet. Create a station to start exploring music!"
+            );
+
+            emptyStations.setTextFill(Color.web("#b3b3b3"));
+            emptyStations.setFont(Font.font(14));
+            emptyStations.setPadding(new Insets(20, 0, 20, 0));
+
+            stationCards.getChildren().add(emptyStations);
+        } else {
+            for (Station station : state.stations) {
+                stationCards.getChildren().add(createStationCard(station));
+            }
         }
 
         ScrollPane stationScroll = new ScrollPane();
@@ -121,9 +160,10 @@ public class LibraryPage extends VBox {
         stationScroll.setFitToHeight(true);
         stationScroll.setHbarPolicy(ScrollPane.ScrollBarPolicy.AS_NEEDED);
         stationScroll.setVbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
-        stationScroll.setPannable(true);
-        stationScroll.setPrefHeight(190);
-        stationScroll.setMinHeight(190);
+        stationScroll.setPannable(false);
+        stationScroll.setPrefHeight(230);
+        stationScroll.setMinHeight(230);
+        stationScroll.setMaxHeight(230);
         stationScroll.setMaxWidth(Double.MAX_VALUE);
         stationScroll.getStyleClass().add("library-scroll");
         applyAccentToScrollPane(stationScroll, state.accentColor);
@@ -136,6 +176,11 @@ public class LibraryPage extends VBox {
     private void refreshLibrary(Button refreshButton) {
         refreshButton.setDisable(true);
         refreshButton.setText("Refreshing...");
+        ProgressIndicator refreshIndicator = (ProgressIndicator)
+        	    ((HBox) refreshButton.getParent()).getChildren().get(2);
+
+        	refreshIndicator.setManaged(true);
+        	refreshIndicator.setVisible(true);
 
         Thread refreshThread = new Thread(() -> {
             try {
@@ -151,6 +196,8 @@ public class LibraryPage extends VBox {
                 Platform.runLater(() -> {
                     refreshButton.setDisable(false);
                     refreshButton.setText("↻ Refresh Library");
+                    refreshIndicator.setVisible(false);
+                    refreshIndicator.setManaged(false);
 
                     Alert alert = new Alert(Alert.AlertType.ERROR);
                     alert.setTitle("Library Refresh Failed");
@@ -174,17 +221,32 @@ public class LibraryPage extends VBox {
         card.setMaxWidth(160);
         card.setCursor(javafx.scene.Cursor.HAND);
 
-        Label cover = new Label("♪");
-        cover.setPrefSize(160, 160);
-        cover.setMinSize(160, 160);
-        cover.setMaxSize(160, 160);
-        cover.setAlignment(Pos.CENTER);
-        cover.setStyle(
-            "-fx-background-color: #282828;" +
-            "-fx-text-fill: #b3b3b3;" +
-            "-fx-font-size: 42px;" +
-            "-fx-background-radius: 8px;"
-        );
+        Node cover;
+
+        if ("liked".equals(playlist.getId())) {
+            cover = ShufflyArtwork.createLikedSongsCover(160);
+
+        } else if (playlist.getImageUrl() != null
+                && !playlist.getImageUrl().isBlank()) {
+
+            ImageView image = new ImageView(
+                new Image(playlist.getImageUrl(), true)
+            );
+
+            image.setFitWidth(160);
+            image.setFitHeight(160);
+            image.setPreserveRatio(false);
+
+            cover = image;
+
+        } else {
+            ImageView image = new ImageView();
+            image.setStyle("-fx-background-color: #282828;");
+            image.setFitWidth(160);
+            image.setFitHeight(160);
+
+            cover = image;
+        }
 
         Label name = new Label(playlist.getName());
         name.setTextFill(Color.WHITE);
@@ -198,18 +260,13 @@ public class LibraryPage extends VBox {
 
         card.getChildren().addAll(cover, name, info);
 
-        card.setOnMouseEntered(e -> cover.setStyle(
-            "-fx-background-color: #333333;" +
-            "-fx-text-fill: #b3b3b3;" +
-            "-fx-font-size: 42px;" +
-            "-fx-background-radius: 8px;"
-        ));
-        card.setOnMouseExited(e -> cover.setStyle(
-            "-fx-background-color: #282828;" +
-            "-fx-text-fill: #b3b3b3;" +
-            "-fx-font-size: 42px;" +
-            "-fx-background-radius: 8px;"
-        ));
+        card.setOnMouseEntered(e ->
+        	card.setStyle("-fx-background-color: #282828; -fx-background-radius: 8px;")
+        );
+
+        card.setOnMouseExited(e ->
+        	card.setStyle("-fx-background-color: transparent;")
+        );
 
         card.setOnMouseClicked(e -> {
             new Thread(() -> {
@@ -243,21 +300,25 @@ public class LibraryPage extends VBox {
         card.setMaxWidth(180);
         card.setCursor(javafx.scene.Cursor.HAND);
 
-        Label cover = new Label("◉");
-        cover.setPrefSize(180, 120);
-        cover.setMinSize(180, 120);
-        cover.setMaxSize(180, 120);
-        cover.setAlignment(Pos.CENTER);
-        cover.setStyle(
-            "-fx-background-color: #1e1e2f;" +
-            "-fx-text-fill: #1db954;" +
-            "-fx-font-size: 36px;" +
-            "-fx-background-radius: 8px;"
-        );
+        Node cover = ShufflyArtwork.createStationCover(160);
 
         Label name = new Label(station.getName());
         name.setTextFill(Color.WHITE);
         name.setFont(Font.font("System", FontWeight.SEMI_BOLD, 14));
+
+        Button removeButton = new Button("×");
+        removeButton.setTooltip(new javafx.scene.control.Tooltip("Remove station"));
+        removeButton.setStyle(
+            "-fx-background-color: #3a2525;" +
+            "-fx-text-fill: #ff7777;" +
+            "-fx-font-size: 16px;" +
+            "-fx-font-weight: bold;" +
+            "-fx-background-radius: 6px;" +
+            "-fx-cursor: hand;"
+        );
+
+        HBox nameRow = new HBox(8, name, removeButton);
+        nameRow.setAlignment(Pos.CENTER_LEFT);
 
         Label info = new Label(station.getDescription());
         info.setTextFill(Color.web("#b3b3b3"));
@@ -265,23 +326,64 @@ public class LibraryPage extends VBox {
         info.setWrapText(true);
         info.setMaxWidth(180);
 
-        card.getChildren().addAll(cover, name, info);
+        card.getChildren().addAll(cover, nameRow, info);
+
         card.setOnMouseClicked(e -> onStationSelected.accept(station));
 
-        card.setOnMouseEntered(e -> cover.setStyle(
-            "-fx-background-color: #2a2a3d;" +
-            "-fx-text-fill: #1db954;" +
-            "-fx-font-size: 36px;" +
-            "-fx-background-radius: 8px;"
-        ));
-        card.setOnMouseExited(e -> cover.setStyle(
-            "-fx-background-color: #1e1e2f;" +
-            "-fx-text-fill: #1db954;" +
-            "-fx-font-size: 36px;" +
-            "-fx-background-radius: 8px;"
-        ));
+        removeButton.setOnAction(e -> {
+            e.consume();
+            confirmRemoveStation(station);
+        });
 
         return card;
+    }
+    
+    private void confirmRemoveStation(Station station) {
+
+        Alert alert = new Alert(Alert.AlertType.CONFIRMATION);
+        alert.setTitle("Remove Station");
+        alert.setHeaderText("Remove \"" + station.getName() + "\"?");
+        alert.setContentText(
+            "This station will be removed from your library and Recently Played."
+        );
+
+        alert.showAndWait().ifPresent(response -> {
+
+            if (response == ButtonType.OK) {
+
+                state.stations.removeIf(
+                    existing -> existing.getId().equals(station.getId())
+                );
+
+                state.recentlyPlayedStations.removeIf(
+                    existing -> existing.getId().equals(station.getId())
+                );
+
+                state.recentlyPlayedItems.removeIf(
+                    item -> item instanceof Station existing
+                        && existing.getId().equals(station.getId())
+                );
+
+                if (state.selectedStation != null
+                        && state.selectedStation.getId().equals(station.getId())) {
+
+                    state.selectedStation = null;
+
+                    if (state.stationMode) {
+                        state.stationMode = false;
+                        state.stationPlayer.clear();
+                    }
+                }
+
+                try {
+                    LibraryStorage.save(state);
+                } catch (IOException ex) {
+                    ex.printStackTrace();
+                }
+
+                rebuildLibraryContent();
+            }
+        });
     }
     
     private void showCreateStationDialog() {
@@ -337,6 +439,13 @@ public class LibraryPage extends VBox {
 
         dialog.showAndWait().ifPresent(station -> {
             state.stations.add(station);
+
+            try {
+                LibraryStorage.save(state);
+            } catch (IOException ex) {
+                ex.printStackTrace();
+            }
+
             rebuildLibraryContent();
         });
     }

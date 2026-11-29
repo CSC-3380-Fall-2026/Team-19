@@ -1,34 +1,49 @@
 package com.shuffly.ui;
 
 import java.util.List;
-
 import org.json.JSONArray;
 import org.json.JSONObject;
-
 import com.shuffly.AppState;
 import com.shuffly.model.Track;
 import com.shuffly.spotify.SpotifyApiClient;
 import com.shuffly.spotify.SpotifyAuth;
-
 import javafx.application.Platform;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
+import javafx.scene.control.OverrunStyle;
 import javafx.scene.control.Slider;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
+import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
 import javafx.scene.text.Font;
 import javafx.scene.text.FontWeight;
+import javafx.scene.image.Image;
+import javafx.scene.image.ImageView;
+import com.shuffly.shuffle.ShuffleMode;
+import javafx.scene.control.ContextMenu;
+import javafx.scene.control.MenuItem;
+import javafx.scene.control.SeparatorMenuItem;
+import javafx.scene.control.Dialog;
+import javafx.scene.control.ButtonType;
+import javafx.scene.control.TextField;
+import javafx.scene.layout.FlowPane;
+import javafx.stage.Modality;
+import javafx.stage.Stage;
+import javafx.scene.Scene;
+import javafx.geometry.Side;
+import javafx.scene.control.ChoiceDialog;
+import javafx.scene.control.TextInputDialog;
 
 public class PlayerBar extends HBox {
 
     private final AppState state;
     private final Label songTitleLabel;
     private final Label artistNameLabel;
-    private final Label shuffleLabel;
+    private final Button shuffleLabel;
     private final Button playBtn;
     private Slider progressSlider;
     private Label currentTimeLabel;
@@ -37,6 +52,8 @@ public class PlayerBar extends HBox {
     private boolean isSeeking = false;
     private boolean stationAdvanceInProgress = false;
     private boolean playlistAdvanceInProgress = false;
+    private final ImageView albumArt;
+    private String currentAlbumArtUrl = "";
 
     public PlayerBar(AppState state) {
         this.state = state;
@@ -50,13 +67,24 @@ public class PlayerBar extends HBox {
         // Left: album art + song info
         HBox left = new HBox(15);
         left.setAlignment(Pos.CENTER_LEFT);
+        left.setMinWidth(320);
         left.setPrefWidth(320);
+        left.setMaxWidth(320);
 
-        Label albumArt = new Label("♪");
-        albumArt.setPrefSize(56, 56);
-        albumArt.setAlignment(Pos.CENTER);
-        albumArt.setStyle("-fx-background-color: #333333; -fx-text-fill: #b3b3b3; -fx-font-size: 24px; -fx-background-radius: 4px;");
+        albumArt = new ImageView();
+        albumArt.setFitWidth(56);
+        albumArt.setFitHeight(56);
+        albumArt.setPreserveRatio(false);
+        albumArt.setSmooth(true);
 
+        StackPane albumArtContainer = new StackPane(albumArt);
+        albumArtContainer.setMinSize(56, 56);
+        albumArtContainer.setPrefSize(56, 56);
+        albumArtContainer.setMaxSize(56, 56);
+        albumArtContainer.setStyle(
+            "-fx-background-color: #333333; -fx-background-radius: 4px;"
+        );
+        
         songTitleLabel = new Label("No song playing");
         songTitleLabel.setTextFill(Color.WHITE);
         songTitleLabel.setFont(Font.font("System", FontWeight.SEMI_BOLD, 14));
@@ -66,7 +94,18 @@ public class PlayerBar extends HBox {
         artistNameLabel.setFont(Font.font(12));
 
         VBox songInfo = new VBox(3, songTitleLabel, artistNameLabel);
-        left.getChildren().addAll(albumArt, songInfo);
+        songInfo.setMinWidth(0);
+        songInfo.setMaxWidth(Double.MAX_VALUE);
+        HBox.setHgrow(songInfo, Priority.ALWAYS);
+
+        songTitleLabel.setMinWidth(0);
+        songTitleLabel.setMaxWidth(Double.MAX_VALUE);
+        songTitleLabel.setTextOverrun(OverrunStyle.ELLIPSIS);
+
+        artistNameLabel.setMinWidth(0);
+        artistNameLabel.setMaxWidth(Double.MAX_VALUE);
+        artistNameLabel.setTextOverrun(OverrunStyle.ELLIPSIS);
+        left.getChildren().addAll(albumArtContainer, songInfo);
 
         // Center: controls + progress
         VBox center = new VBox(8);
@@ -198,11 +237,22 @@ public class PlayerBar extends HBox {
 
         center.getChildren().addAll(controls, progress);
 
-        // Right: shuffle pill
-        shuffleLabel = new Label("Shuffle: " + state.currentShuffleMode);
+        // Right: clickable shuffle pill
+        shuffleLabel = new Button("Shuffle: " + state.currentShuffleMode);
         shuffleLabel.setTextFill(state.accentColor);
         shuffleLabel.setFont(Font.font("System", FontWeight.SEMI_BOLD, 13));
-        shuffleLabel.setStyle("-fx-padding: 6 12; -fx-background-color: #282828; -fx-background-radius: 20;");
+        shuffleLabel.setStyle(
+            "-fx-padding: 6 12; " +
+            "-fx-background-color: #282828; " +
+            "-fx-background-radius: 20; " +
+            "-fx-cursor: hand;"
+        );
+
+        shuffleLabel.setOnAction(e -> {
+            if (!state.stationMode) {
+                showShuffleMenu();
+            }
+        });
 
         HBox right = new HBox(shuffleLabel);
         right.setAlignment(Pos.CENTER_RIGHT);
@@ -210,6 +260,110 @@ public class PlayerBar extends HBox {
 
         getChildren().addAll(left, center, right);
         startProgressUpdates();
+    }
+    
+    private void showShuffleMenu() {
+        ContextMenu menu = new ContextMenu();
+
+        for (ShuffleMode mode : ShuffleMode.values()) {
+            MenuItem item = new MenuItem(mode.getLabel());
+
+            item.setOnAction(e -> {
+                if (mode == ShuffleMode.MOOD_BASED) {
+                    showMoodPicker();
+                } else {
+                    applyShuffleMode(mode);
+                }
+            });
+
+            menu.getItems().add(item);
+        }
+
+        menu.show(shuffleLabel, Side.TOP, 0, 0);
+    }
+
+    private void showMoodPicker() {
+        List<String> moods = List.of(
+            "Happy", "Chill", "Sad", "Energetic",
+            "Focus", "Party", "Romantic", "Angry", "Custom mood..."
+        );
+
+        ChoiceDialog<String> dialog =
+            new ChoiceDialog<>(state.selectedMood, moods);
+
+        dialog.setTitle("Mood-Based Shuffle");
+        dialog.setHeaderText("Choose your mood");
+        dialog.setContentText("Mood:");
+
+        dialog.showAndWait().ifPresent(mood -> {
+            if (mood.equals("Custom mood...")) {
+                TextInputDialog customDialog =
+                    new TextInputDialog(state.selectedMood);
+
+                customDialog.setTitle("Custom Mood");
+                customDialog.setHeaderText("Describe your mood");
+                customDialog.setContentText("Mood:");
+
+                customDialog.showAndWait().ifPresent(customMood -> {
+                    if (!customMood.isBlank()) {
+                        applyMoodShuffle(customMood.trim());
+                    }
+                });
+            } else {
+                applyMoodShuffle(mood);
+            }
+        });
+    }
+
+    private void applyMoodShuffle(String mood) {
+        state.selectedMood = mood;
+        state.currentShuffleMode = "Mood-based (" + mood + ")";
+        state.queueManager.setShuffleMode(ShuffleMode.MOOD_BASED);
+
+        reshuffleQueue();
+        refresh();
+    }
+
+    private void applyShuffleMode(ShuffleMode mode) {
+        state.currentShuffleMode = mode.getLabel();
+        state.queueManager.setShuffleMode(mode);
+
+        reshuffleQueue();
+        refresh();
+    }
+
+    private void reshuffleQueue() {
+        if (state.selectedPlaylist == null) {
+            return;
+        }
+
+        if (state.queueManager.getCurrent() != null) {
+            state.queueManager.reshuffleUpcoming(
+                state.selectedPlaylist.getTracks(),
+                state.selectedMood
+            );
+        } else {
+            state.queueManager.loadShuffled(
+                state.selectedPlaylist.getTracks(),
+                state.selectedMood
+            );
+        }
+    }
+    
+    private void updateAlbumArt(String imageUrl) {
+        if (imageUrl == null || imageUrl.isBlank()) {
+            albumArt.setImage(null);
+            currentAlbumArtUrl = "";
+            return;
+        }
+
+        // Avoid reloading the same artwork every time playback is refreshed.
+        if (imageUrl.equals(currentAlbumArtUrl)) {
+            return;
+        }
+
+        currentAlbumArtUrl = imageUrl;
+        albumArt.setImage(new Image(imageUrl, 56, 56, false, true, true));
     }
 
     public void refresh() {
@@ -225,10 +379,11 @@ public class PlayerBar extends HBox {
         if (current != null) {
             songTitleLabel.setText(current.getName());
             artistNameLabel.setText(current.getArtist());
+            updateAlbumArt(current.getAlbumArtUrl());
         } else {
             songTitleLabel.setText("No song playing");
             artistNameLabel.setText("—");
-            state.isPlaying = false;
+            updateAlbumArt(null);
         }
 
         playBtn.setText(state.isPlaying ? "⏸" : "▶");
@@ -477,6 +632,13 @@ public class PlayerBar extends HBox {
 
                         songTitleLabel.setText(name);
                         artistNameLabel.setText(artist);
+                        Track currentTrack = state.stationMode
+                                ? state.stationPlayer.getCurrentTrack()
+                                : state.queueManager.getCurrent();
+
+                        if (currentTrack != null) {
+                            updateAlbumArt(currentTrack.getAlbumArtUrl());
+                        }
                         currentTimeLabel.setText(formatTime(progressMs));
                         totalTimeLabel.setText(formatTime(durationMs));
                         progressSlider.setValue(100.0 * progressMs / durationMs);

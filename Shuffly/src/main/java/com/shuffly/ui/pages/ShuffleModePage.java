@@ -34,27 +34,40 @@ public class ShuffleModePage extends VBox {
         VBox options = new VBox(10);
 
         for (ShuffleMode shuffleMode : ShuffleMode.values()) {
-            Button modeBtn = new Button(shuffleMode.getLabel());
+        	Label modeName = new Label(shuffleMode.getLabel());
+        	modeName.setTextFill(Color.WHITE);
+        	modeName.setFont(Font.font("System", javafx.scene.text.FontWeight.BOLD, 15));
+
+        	Label description = new Label(getModeDescription(shuffleMode));
+        	description.setTextFill(Color.web("#b3b3b3"));
+        	description.setFont(Font.font(12));
+
+        	VBox modeContent = new VBox(5, modeName, description);
+
+        	Button modeBtn = new Button();
+        	modeBtn.setGraphic(modeContent);
             modeBtn.setMaxWidth(Double.MAX_VALUE);
             modeBtn.setAlignment(Pos.CENTER_LEFT);
 
             String baseStyle =
-                "-fx-background-color: #181818; -fx-text-fill: white; " +
-                "-fx-font-size: 15px; -fx-padding: 14 18; " +
-                "-fx-background-radius: 8px; -fx-cursor: hand;";
+            	    "-fx-background-color: #181818; " +
+            	    "-fx-padding: 14 18; " +
+            	    "-fx-background-radius: 8px; " +
+            	    "-fx-cursor: hand;";
 
-            String hoverStyle =
-                "-fx-background-color: #282828; -fx-text-fill: white; " +
-                "-fx-font-size: 15px; -fx-padding: 14 18; " +
-                "-fx-background-radius: 8px; -fx-cursor: hand;";
+            	String hoverStyle =
+            	    "-fx-background-color: #282828; " +
+            	    "-fx-padding: 14 18; " +
+            	    "-fx-background-radius: 8px; " +
+            	    "-fx-cursor: hand;";
 
             // Highlight current mode
             boolean selected = shuffleMode == ShuffleMode.MOOD_BASED
             	    ? state.currentShuffleMode.startsWith("Mood-based")
             	    : shuffleMode.getLabel().equals(state.currentShuffleMode);
             modeBtn.setStyle(selected
-                ? "-fx-background-color: #1db954; -fx-text-fill: black; -fx-font-size: 15px; -fx-padding: 14 18; -fx-background-radius: 8px; -fx-cursor: hand;"
-                : baseStyle);
+            	    ? "-fx-background-color: #1db954; -fx-padding: 14 18; -fx-background-radius: 8px; -fx-cursor: hand;"
+            	    : baseStyle);
 
             modeBtn.setOnAction(e -> {
                 if (shuffleMode == ShuffleMode.MOOD_BASED) {
@@ -192,5 +205,27 @@ public class ShuffleModePage extends VBox {
         getChildren().setAll(
         	    new ShuffleModePage(state, onModeChanged).getChildren()
         	);
+    }
+    
+    private String getModeDescription(ShuffleMode mode) {
+        switch (mode) {
+            case MOOD_BASED:
+                return "Find songs in your library that match your selected mood.";
+
+            case TRULY_RANDOM:
+                return "Mix up your music with a completely random shuffle.";
+
+            case ANTI_POPULARITY:
+                return "Give less mainstream songs a chance to take the spotlight.";
+
+            case ARTIST_SPACING:
+                return "Space out songs by the same artist for more variety.";
+
+            case DISCOVERY:
+                return "Bring less recently played songs back into rotation.";
+
+            default:
+                return "";
+        }
     }
 }

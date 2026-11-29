@@ -17,7 +17,8 @@ import javafx.scene.text.Font;
 import javafx.scene.text.FontWeight;
 import com.shuffly.AppState;
 import com.shuffly.LibraryStorage;
-
+import javafx.scene.image.Image;
+import javafx.scene.image.ImageView;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -35,11 +36,22 @@ public class TrackRow extends VBox {
     private final VBox editor = new VBox(10);
 
     public TrackRow(
-    		AppState state,
+            AppState state,
             Track track,
             String leftLabel,
             boolean isCurrent,
             Runnable onPlay) {
+
+        this(state, track, leftLabel, isCurrent, onPlay, false);
+    }
+
+    public TrackRow(
+            AppState state,
+            Track track,
+            String leftLabel,
+            boolean isCurrent,
+            Runnable onPlay,
+            boolean allowMoodEditing) {
 
         this.track = track;
         setSpacing(8);
@@ -77,20 +89,38 @@ public class TrackRow extends VBox {
 
         VBox.setVgrow(info, javafx.scene.layout.Priority.ALWAYS);
 
+        ImageView albumArt = new ImageView();
+
+        String imageUrl = track.getAlbumArtUrl();
+
+        if (imageUrl != null && !imageUrl.isBlank()) {
+            albumArt.setImage(new Image(imageUrl, true));
+        }
+
+        albumArt.setFitWidth(48);
+        albumArt.setFitHeight(48);
+        albumArt.setPreserveRatio(false);
+
         moodDisplay.setAlignment(Pos.CENTER_LEFT);
         refreshMoodDisplay();
 
-        summary.getChildren().addAll(number, info, moodDisplay);
+        summary.getChildren().addAll(number, albumArt, info, moodDisplay);
 
-        // Expand or collapse the mood editor
-        summary.setOnMouseClicked(e -> {
-            boolean opening = !editor.isVisible();
+        // Only allow mood editing when enabled.
+        if (allowMoodEditing) {
+            summary.setCursor(Cursor.HAND);
 
-            editor.setVisible(opening);
-            editor.setManaged(opening);
+            summary.setOnMouseClicked(e -> {
+                boolean opening = !editor.isVisible();
 
-            e.consume();
-        });
+                editor.setVisible(opening);
+                editor.setManaged(opening);
+
+                e.consume();
+            });
+        } else {
+            summary.setCursor(Cursor.DEFAULT);
+        }
 
         // Mood editor
         editor.setPadding(new Insets(8, 0, 4, 42));

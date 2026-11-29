@@ -6,7 +6,6 @@ import com.shuffly.model.Track;
 import com.shuffly.spotify.SpotifyApiClient;
 import javafx.application.Platform;
 import javafx.scene.control.Alert;
-
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.Cursor;
@@ -23,8 +22,10 @@ import javafx.scene.text.FontWeight;
 import javafx.concurrent.Task;
 import javafx.animation.PauseTransition;
 import javafx.util.Duration;
-
 import java.util.List;
+import javafx.scene.image.Image;
+import javafx.scene.image.ImageView;
+import javafx.scene.control.ProgressIndicator;
 
 public class SearchPage extends VBox {
 
@@ -132,7 +133,21 @@ public class SearchPage extends VBox {
             return;
         }
 
-        showMessage("Searching Spotify...");
+        resultsContainer.getChildren().clear();
+
+        ProgressIndicator loadingIndicator = new ProgressIndicator();
+        loadingIndicator.setPrefSize(32, 32);
+        loadingIndicator.setMaxSize(32, 32);
+
+        Label loadingText = new Label("Searching Spotify...");
+        loadingText.setTextFill(Color.web("#b3b3b3"));
+        loadingText.setFont(Font.font(14));
+
+        VBox loadingBox = new VBox(10, loadingIndicator, loadingText);
+        loadingBox.setAlignment(Pos.CENTER);
+        loadingBox.setPadding(new Insets(30));
+
+        resultsContainer.getChildren().add(loadingBox);
 
         Task<List<Track>> searchTask = new Task<>() {
             @Override
@@ -200,17 +215,18 @@ public class SearchPage extends VBox {
         row.setCursor(Cursor.HAND);
         row.setMaxWidth(Double.MAX_VALUE);
 
-        // Album artwork placeholder
-        Label albumArt = new Label("♫");
-        albumArt.setPrefSize(50, 50);
-        albumArt.setMinSize(50, 50);
-        albumArt.setAlignment(Pos.CENTER);
-        albumArt.setStyle(
-            "-fx-background-color: #282828;" +
-            "-fx-text-fill: #1DB954;" +
-            "-fx-font-size: 24px;" +
-            "-fx-background-radius: 6;"
-        );
+        // Album artwork
+        ImageView albumArt = new ImageView();
+
+        String imageUrl = track.getAlbumArtUrl();
+
+        if (imageUrl != null && !imageUrl.isBlank()) {
+            albumArt.setImage(new Image(imageUrl, 50, 50, false, true, true));
+        }
+
+        albumArt.setFitWidth(50);
+        albumArt.setFitHeight(50);
+        albumArt.setPreserveRatio(false);
 
         // Song information
         VBox info = new VBox(5);
