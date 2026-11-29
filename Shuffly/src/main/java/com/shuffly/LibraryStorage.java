@@ -9,6 +9,7 @@ import org.json.JSONObject;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import com.shuffly.shuffle.MoodTagger;
 
 public class LibraryStorage {
 
@@ -26,6 +27,7 @@ public class LibraryStorage {
         Files.createDirectories(STORAGE_DIRECTORY);
 
         JSONObject library = new JSONObject();
+        library.put("moodAnalyzerVersion", MoodTagger.VERSION);
 
         JSONArray likedSongs = new JSONArray();
 
@@ -106,6 +108,8 @@ public class LibraryStorage {
         state.playlists.clear();
 
         JSONArray likedJson = library.optJSONArray("likedSongs");
+        int savedMoodAnalyzerVersion =
+                library.optInt("moodAnalyzerVersion", 0);
 
         if (likedJson != null) {
             for (int i = 0; i < likedJson.length(); i++) {
@@ -182,7 +186,23 @@ public class LibraryStorage {
                 }
             }
         }
+        if (savedMoodAnalyzerVersion < MoodTagger.VERSION) {
 
+            System.out.println("Updating automatic mood tags...");
+
+            for (Track track : state.likedSongs) {
+                MoodTagger.recalculateTags(track);
+            }
+
+            for (Playlist playlist : state.playlists) {
+                for (Track track : playlist.getTracks()) {
+                    MoodTagger.recalculateTags(track);
+                }
+            }
+
+            System.out.println("Mood tag update complete.");
+            save(state);
+        }
         state.queueManager.loadShuffled(
                 state.likedSongs,
                 state.selectedMood

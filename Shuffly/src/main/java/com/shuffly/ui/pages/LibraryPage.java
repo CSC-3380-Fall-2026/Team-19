@@ -108,9 +108,9 @@ public class LibraryPage extends VBox {
         playlistScroll.setHbarPolicy(ScrollPane.ScrollBarPolicy.AS_NEEDED);
         playlistScroll.setVbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
         playlistScroll.setPannable(false);
-        playlistScroll.setPrefHeight(230);
-        playlistScroll.setMinHeight(230);
-        playlistScroll.setMaxHeight(230);
+        playlistScroll.setPrefHeight(250);
+        playlistScroll.setMinHeight(250);
+        playlistScroll.setMaxHeight(250);
         playlistScroll.setMaxWidth(Double.MAX_VALUE);
         playlistScroll.getStyleClass().add("library-scroll");
         applyAccentToScrollPane(playlistScroll, state.accentColor);
@@ -161,9 +161,9 @@ public class LibraryPage extends VBox {
         stationScroll.setHbarPolicy(ScrollPane.ScrollBarPolicy.AS_NEEDED);
         stationScroll.setVbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
         stationScroll.setPannable(false);
-        stationScroll.setPrefHeight(230);
-        stationScroll.setMinHeight(230);
-        stationScroll.setMaxHeight(230);
+        stationScroll.setPrefHeight(250);
+        stationScroll.setMinHeight(250);
+        stationScroll.setMaxHeight(250);
         stationScroll.setMaxWidth(Double.MAX_VALUE);
         stationScroll.getStyleClass().add("library-scroll");
         applyAccentToScrollPane(stationScroll, state.accentColor);
