@@ -112,27 +112,36 @@ Maven must be available on the system PATH if the project is being launched from
 
 ## Spotify Configuration
 
-Shuffly uses the Spotify Web API for authentication, library access, playlists, and playback controls.
+Spotify credentials must be provided through environment variables:
 
-The Spotify configuration is located at:
+- `SPOTIFY_CLIENT_ID`
+- `SPOTIFY_CLIENT_SECRET`
 
-```text
-Shuffly/src/main/java/com/shuffly/spotify/SpotifyConfig.java
+Create an application in the [Spotify Developer Dashboard](https://developer.spotify.com/dashboard) and configure its redirect URI as `http://127.0.0.1:8888/callback`.
+
+Before launching Shuffly, set both environment variables.
+
+**Windows PowerShell:**
+
+```powershell
+$env:SPOTIFY_CLIENT_ID="your-client-id"
+$env:SPOTIFY_CLIENT_SECRET="your-client-secret"
 ```
 
-The configured redirect URI is:
+**Git Bash:**
 
-```text
-http://127.0.0.1:8888/callback
+```bash
+export SPOTIFY_CLIENT_ID="your-client-id"
+export SPOTIFY_CLIENT_SECRET="your-client-secret"
 ```
 
-A valid Spotify Developer application must be configured to use the same redirect URI.
+Replace the placeholders with your own Spotify application credentials. These environment variables apply to the current terminal session, so set them again when opening a new terminal.
 
-Spotify credentials are required for authentication. Client secrets should not be exposed in public repositories or documentation.
+The Spotify Developer application credentials are separate from the Spotify user account used to authenticate. Shuffly uses Spotify OAuth to authorize access to the user's library and playback features.
 
-For playback controls to function, the user must also have an active Spotify playback device/session.
+Spotify Premium may be required for playback functionality. Users must also have an active Spotify playback device/session.
 
-**Note:** Spotify Premium and an active Spotify playback device are required for music playback through Shuffly.
+Never commit credentials to Git or include them in screenshots, documentation, or public messages.
 
 ## Running Shuffly From Source
 
