@@ -118,7 +118,7 @@ Spotify credentials must be provided through environment variables:
 - `SPOTIFY_CLIENT_ID`
 - `SPOTIFY_CLIENT_SECRET`
 
-Create an application in the [Spotify Developer Dashboard](https://developer.spotify.com/dashboard) and configure its redirect URI as `http://127.0.0.1:8888/callback`.
+Create an application or login with the credentials Brad provided in the [Spotify Developer Dashboard](https://developer.spotify.com/dashboard) and configure its redirect URI as `http://127.0.0.1:8888/callback`.
 
 Before launching Shuffly, set both environment variables.
 
@@ -136,11 +136,11 @@ export SPOTIFY_CLIENT_ID="your-client-id"
 export SPOTIFY_CLIENT_SECRET="your-client-secret"
 ```
 
-Replace the placeholders with your own Spotify application credentials. These environment variables apply to the current terminal session, so set them again when opening a new terminal.
+Replace the placeholders with the Spotify application credentials. These environment variables apply to the current terminal session, so set them again when opening a new terminal.
 
 The Spotify Developer application credentials are separate from the Spotify user account used to authenticate. Shuffly uses Spotify OAuth to authorize access to the user's library and playback features.
 
-Spotify Premium may be required for playback functionality. Users must also have an active Spotify playback device/session.
+Spotify Premium may be required for playback functionality. Users must also have an active Spotify playback device/session that is signed into the same account as the one in Spotify for Developers.
 
 Never commit credentials to Git or include them in screenshots, documentation, or public messages.
 
