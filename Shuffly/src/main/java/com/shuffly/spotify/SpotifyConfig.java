@@ -1,8 +1,9 @@
+
 package com.shuffly.spotify;
 
 public class SpotifyConfig {
-    public static final String CLIENT_ID = "a5afe23d090a463c82d1b2c2eb5fbb08";
-    public static final String CLIENT_SECRET = "c223c72f2874466f8018dad30053789c";
+    public static final String CLIENT_ID = requireEnv("SPOTIFY_CLIENT_ID");
+    public static final String CLIENT_SECRET = requireEnv("SPOTIFY_CLIENT_SECRET");
     public static final String REDIRECT_URI = "http://127.0.0.1:8888/callback";
 
     public static final String SCOPES = String.join(" ",
@@ -24,4 +25,16 @@ public class SpotifyConfig {
 
     public static final String TOKEN_URL = "https://accounts.spotify.com/api/token";
     public static final String API_BASE = "https://api.spotify.com/v1";
+
+    private static String requireEnv(String name) {
+        String value = System.getenv(name);
+
+        if (value == null || value.isBlank()) {
+            throw new IllegalStateException(
+                "Missing required environment variable: " + name
+            );
+        }
+
+        return value;
+    }
 }
