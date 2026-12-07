@@ -52,7 +52,7 @@ Other desktop operating systems capable of running Java 17 and JavaFX may work, 
 
 - **Kanban Board:** [Team 19 Kanban Board](https://github.com/orgs/CSC-3380-Fall-2026/projects/11)
 - **Repository:** [Team 19 GitHub Repository](https://github.com/CSC-3380-Fall-2026/Team-19)
-- **Designs:** Pending public or shared link
+- **Designs:** [Shuffly Designs](https://github.com/CSC-3380-Fall-2026/Team-19/blob/main/Shuffly%20Designs.pdf)
 - **Code Standards:** [Shuffly Code Standards](https://github.com/CSC-3380-Fall-2026/Team-19/blob/main/CODE_STANDARDS.md)
 
 ## Technology Stack
